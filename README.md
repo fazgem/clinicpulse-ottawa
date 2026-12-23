@@ -44,13 +44,13 @@ The two state-changing actions are marked `irreversible` so the official runtime
 
 ## Hosting
 
-Production base URL for GitHub Pages: `https://fazgem.github.io/clinicpulse-ottawa/`
+Production base URL: `https://clinicpulse-ottawa.stealthhawk.workers.dev/`
 
-The network URL is that folder, then the network name: `https://fazgem.github.io/clinicpulse-ottawa/clinicpulse_ottawa`. Other agent sites that call it get no site tools, so their assistant points to this site's page.
+The network URL is that folder, then the network name: `https://clinicpulse-ottawa.stealthhawk.workers.dev/clinicpulse_ottawa`. Other agent sites that call it get no site tools, so their assistant points to this site's page.
 
-`agent-manifest.json` keeps relative paths. The assistant boots from the folder that holds that file, so the same bundle works on this GitHub Pages path and on the local preview. `llm_router.base_url` stays the Otari router `https://api.otari.ai/api/v1`.
+`agent-manifest.json` keeps relative paths. The assistant boots from the folder that holds that file, so the same bundle works on this HTTPS host and on the local preview. `llm_router.base_url` stays the Otari router `https://api.otari.ai/api/v1`.
 
-GitHub Pages or Cloudflare Pages can serve this folder as a static site. Send `Access-Control-Allow-Origin: *` on `agent-manifest.json`, `clinicpulse_ottawa.network.json`, `links.json`, `agent-mcp.json`, and the `.well-known/` files. `_headers` lists those paths for Netlify-compatible hosts. GitHub Pages does not apply `_headers`, and it serves `.well-known/` under the project path rather than at the domain root. `.nojekyll` keeps GitHub Pages from skipping those files.
+Cloudflare Workers Static Assets serves this folder. `_headers` sends `Access-Control-Allow-Origin: *` on `agent-manifest.json`, `clinicpulse_ottawa.network.json`, `links.json`, `agent-mcp.json`, and the `.well-known/` files, and the sandbox worker Content-Security-Policy on `runtime/sandbox-worker.js`.
 
 ## License
 
