@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "clinicpulse_ottawa"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

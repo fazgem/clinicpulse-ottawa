@@ -1,0 +1,81 @@
+{
+  "brand": "ClinicPulse Ottawa Assistant",
+  "networks": [
+    {
+      "name": "clinicpulse_ottawa",
+      "front_man": "clinicpulse_assistant",
+      "hocon": "./clinicpulse_ottawa.network.json",
+      "description": "Compare simulated Ottawa clinic waits and rank care by travel time plus predicted wait.",
+      "tags": [
+        "agentified-website",
+        "clinicpulse",
+        "ottawa"
+      ],
+      "sample_queries": [
+        "Which Ottawa walk-in clinics are on this page, and what are their predicted waits?",
+        "From Barrhaven by transit, which clinic has the lowest total time to care for mild symptoms?",
+        "Report a 25 minute wait at Rideau Walk-In.",
+        "Create a visit handoff pass for Kanata Walk-In.",
+        "Can you diagnose my chest pain or book a hospital appointment?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "clinicpulse_ottawa",
+    "front_man": "clinicpulse_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "clinicpulse_ottawa",
+        "front_man": "clinicpulse_assistant",
+        "aliases": [
+          "clinicpulse_ottawa",
+          "clinicpulse_assistant"
+        ],
+        "url": "clinicpulse_ottawa"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_ottawa_clinics_state",
+      "calculate_optimal_care_route",
+      "submit_crowdsourced_wait_report",
+      "prepare_visit_handoff_pass"
+    ]
+  }
+}

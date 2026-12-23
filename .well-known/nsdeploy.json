@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "clinicpulse_ottawa",
+      "front_man": "clinicpulse_assistant",
+      "aliases": [
+        "clinicpulse_ottawa",
+        "clinicpulse_assistant"
+      ],
+      "url": "clinicpulse_ottawa"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

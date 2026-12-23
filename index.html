@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="ClinicPulse Ottawa by Fazabil Labs: compare simulated walk-in waits and route to care by travel time plus predicted wait.">
+    <link rel="canonical" href="https://fazgem.github.io/clinicpulse-ottawa/">
+    <title>ClinicPulse Ottawa · Fazabil Labs</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script type="module" src="app.js"></script>
+    <script type="module" src="demo-agent.js"></script>
+    <script type="module" src="voice.js"></script>
+    <script type="module" src="gateway-drawer.js"></script>
+    <script type="module" src="inspector.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+      <div class="brand-block">
+        <p class="brand-kicker">Fazabil Labs</p>
+        <a class="brand" href="#main">ClinicPulse <span>Ottawa</span></a>
+      </div>
+      <div class="topbar-end">
+        <nav aria-label="Main">
+          <a href="#route">Route</a>
+          <a href="#clinics">Clinics</a>
+          <a href="#demo">Demo agent</a>
+          <a href="#assistant">Assistant</a>
+        </nav>
+        <button type="button" id="open-byok" class="ghost byok-badge">BYOK</button>
+      </div>
+    </header>
+
+    <p class="urgency" role="note">
+      <strong>Not for emergencies.</strong>
+      Chest pain, severe breathing trouble, stroke signs, or any life-threatening symptoms: call <a href="tel:911">911</a> or go directly to the nearest ER. ClinicPulse does not diagnose.
+    </p>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="eyebrow">Open Agentic Web · Ottawa winter routing</p>
+        <h1 id="hero-title">Shortest total time to care, not just the closest pin.</h1>
+        <p>Compare walk-in clinics and CHC options against Ottawa Hospital ER wait benchmarks. Ranking uses <em>Travel Time + Predicted Clinic Wait Time = Total Time to Care</em>.</p>
+        <p id="data-notice" class="notice"></p>
+        <div class="agent-choice" role="note">
+          <a href="#demo"><strong>Demo agent</strong> Works with no key.</a>
+          <a href="#assistant"><strong>Assistant</strong> Uses your own BYOK key.</a>
+        </div>
+      </section>
+
+      <section id="route" class="panel" aria-labelledby="route-title">
+        <h2 id="route-title">Plan a trip</h2>
+        <form id="route-form" class="controls" onsubmit="return false;">
+          <label>Origin
+            <select id="origin-select">
+              <option value="barrhaven">Barrhaven</option>
+              <option value="rideau">Rideau / ByWard</option>
+              <option value="centretown">Centretown</option>
+              <option value="kanata">Kanata</option>
+              <option value="sandyhill">Sandy Hill</option>
+            </select>
+          </label>
+          <label>Travel
+            <select id="mode-select">
+              <option value="transit">Transit</option>
+              <option value="drive">Drive</option>
+              <option value="walk">Walk</option>
+            </select>
+          </label>
+          <label>Visit reason
+            <select id="reason-select">
+              <option value="mild">Mild symptoms</option>
+              <option value="refill">Medication refill</option>
+              <option value="injury">Minor injury</option>
+              <option value="other">Other non-emergency</option>
+            </select>
+          </label>
+          <div class="control-actions">
+            <button type="button" id="locate-btn" class="ghost">Use my location</button>
+            <button type="button" id="route-btn">Find optimal route</button>
+          </div>
+        </form>
+        <p id="page-status" class="status" role="status">Choose an origin, then find the clinic with the lowest total time to care.</p>
+        <div id="map" role="application" aria-label="Ottawa clinic map"></div>
+      </section>
+
+      <section id="clinics" class="panel" aria-labelledby="clinics-title">
+        <h2 id="clinics-title">Clinics and ER benchmarks</h2>
+        <div id="clinic-list" class="clinic-list"></div>
+      </section>
+
+      <section class="split">
+        <form id="report-form" class="panel">
+          <h2>Crowdsourced wait report</h2>
+          <p>Logs stay in this browser and blend into the simulated wait model after you confirm the JSON payload.</p>
+          <label>Clinic
+            <select id="report-clinic" name="clinicId" required></select>
+          </label>
+          <label>Observed wait (minutes)
+            <input name="waitMinutes" type="number" min="0" max="600" value="35" required>
+          </label>
+          <label>Optional note
+            <input name="note" maxlength="180" placeholder="No health card numbers">
+          </label>
+          <button type="submit">Review and submit report</button>
+        </form>
+
+        <form id="handoff-form" class="panel">
+          <h2>Visit handoff pass</h2>
+          <p>Creates a local printable card with a SHA-256 hash. Nothing is uploaded.</p>
+          <label>Clinic
+            <select id="handoff-clinic" name="clinicId" required></select>
+          </label>
+          <label>Local label (optional)
+            <input name="localLabel" maxlength="40" placeholder="Stays on this device">
+          </label>
+          <button type="submit">Review and create pass</button>
+        </form>
+      </section>
+
+      <section id="handoff-result" class="panel pass" hidden>
+        <h2>Local visit pass</h2>
+        <p id="pass-clinic"></p>
+        <p id="pass-address"></p>
+        <p id="pass-meta"></p>
+        <div id="pass-pharmacy" class="pharmacy-card" hidden></div>
+        <p>SHA-256 <code id="pass-hash"></code></p>
+        <div class="control-actions">
+          <button type="button" id="download-pass">Download JSON</button>
+          <button type="button" id="print-pass" class="ghost">Print</button>
+        </div>
+      </section>
+
+      <section id="demo" class="panel" aria-labelledby="demo-title">
+        <p class="mode-badge">No API key</p>
+        <h2 id="demo-title">Local demo agent</h2>
+        <p>Works with no key. Judges can run every action and consent flow here. The same four site actions power the page and the Open Agentic Web runtime.</p>
+        <div class="chips" aria-label="Multilingual prompt chips">
+          <button type="button" data-chip="Show current Ottawa clinic waits">EN · Show waits</button>
+          <button type="button" data-chip="Fastest care from Barrhaven by transit for mild symptoms">EN · Barrhaven route</button>
+          <button type="button" data-chip="Montrez les cliniques à Ottawa">FR · Cliniques</button>
+          <button type="button" data-chip="Itinéraire le plus rapide depuis le centre-ville en transport">FR · Itinéraire</button>
+          <button type="button" data-chip="Montre klinik nan Ottawa">HT · Klinik</button>
+          <button type="button" data-chip="Ki kote ki pi rapid pou mwen soti Kanata">HT · Wout</button>
+          <button type="button" data-chip="Report a 25 minute wait at Rideau Walk-In">EN · Wait report</button>
+          <button type="button" data-chip="Create a visit pass for Kanata Walk-In">EN · Handoff pass</button>
+        </div>
+        <div id="demo-voice" class="voice-bar" aria-label="Demo agent voice controls"></div>
+        <form id="demo-form" class="demo-form">
+          <label class="sr-only" for="demo-input">Ask the local demo agent</label>
+          <input id="demo-input" maxlength="240" placeholder="Ask in English, Français, or Kreyòl Ayisyen">
+          <button type="submit">Run demo</button>
+        </form>
+        <pre id="demo-output" class="demo-output" tabindex="0">Demo agent ready. Try a chip, then confirm any write.</pre>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <p class="mode-badge byok">Your BYOK key</p>
+        <h2 id="assistant-heading">Ask ClinicPulse Ottawa</h2>
+        <p>Uses your own BYOK key. The in-browser agent can read clinic state, rank routes, and request a wait report or handoff pass. You confirm state-changing actions first.</p>
+        <p class="assistant-note">The demo agent above needs no key. This assistant uses the key you paste in BYOK or AI model settings. Keys stay in this browser.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page and the local demo agent.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-tools">
+            <div data-ns-slot="agents"></div>
+            <details class="assistant-settings">
+              <summary>⚙ AI model settings</summary>
+              <div data-ns-slot="settings"></div>
+            </details>
+          </div>
+          <div data-ns-slot="chat"></div>
+        </div>
+        <p id="chat-privacy" class="chat-privacy"><strong>Zero PII Egress.</strong> No medical data leaves this browser. Wait reports and visit passes stay on this device.</p>
+        <p id="assistant-model" class="assistant-model">Active model: defaults depend on your BYOK key. Site default is openai/gpt-oss-120b.</p>
+      </section>
+
+      <section class="panel inspector-wrap">
+        <details id="oaw-inspector">
+          <summary>Open Agentic Web Inspector</summary>
+          <p>Live public artifacts and a local audit of tool calls and consent.</p>
+          <ul class="artifact-links">
+            <li><a href="agent-manifest.json">agent-manifest.json</a></li>
+            <li><a href="clinicpulse_ottawa.network.json">clinicpulse_ottawa.network.json</a></li>
+            <li><a href="links.json">links.json</a></li>
+            <li><a href="agent-mcp.json">agent-mcp.json</a></li>
+            <li><a href=".well-known/nsdeploy.json">.well-known/nsdeploy.json</a></li>
+            <li><a href=".well-known/nsdeploy-agent.json">.well-known/nsdeploy-agent.json</a></li>
+          </ul>
+          <pre id="audit-trace" class="audit-trace" tabindex="0">No tool calls yet.</pre>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      ClinicPulse Ottawa · Fazabil Labs · MIT · Simulated waits for the Cognizant Open Agentic Web Challenge ·
+      <a href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap</a>
+    </footer>
+
+    <dialog id="consent-dialog" class="consent-dialog" aria-labelledby="consent-title">
+      <h2 id="consent-title">Confirm this action?</h2>
+      <p id="consent-sentence"></p>
+      <p class="eyebrow">Exact JSON payload</p>
+      <pre id="consent-json"></pre>
+      <div class="control-actions">
+        <button type="button" id="consent-confirm">Confirm and continue</button>
+        <button type="button" id="consent-decline" class="ghost">Don't apply</button>
+      </div>
+    </dialog>
+
+    <aside id="byok-drawer" class="drawer" hidden>
+      <div class="drawer-card" role="dialog" aria-labelledby="byok-title">
+        <div class="drawer-head">
+          <h2 id="byok-title">Bring your own key</h2>
+          <button type="button" id="close-byok" class="ghost">Close</button>
+        </div>
+        <p>Keys stay in this browser session or local storage. ClinicPulse never sends them to Fazabil Labs.</p>
+        <div class="preset-row">
+          <button type="button" data-preset="otari">Otari by Mozilla AI</button>
+          <button type="button" data-preset="openai">OpenAI</button>
+          <button type="button" data-preset="gemini">Google Gemini</button>
+        </div>
+        <label>Provider URL
+          <input id="byok-url" autocomplete="off">
+        </label>
+        <label>Model
+          <input id="byok-model" autocomplete="off">
+        </label>
+        <label>API key
+          <input id="byok-key" type="password" autocomplete="off" placeholder="Paste the raw key, or an export/curl snippet">
+        </label>
+        <p id="byok-key-preview" class="key-preview" role="status">Paste the full otk_v1_ key. The preview will show length and the last four characters.</p>
+        <label class="check">
+          <input id="byok-persist" type="checkbox">
+          Keep on this device (localStorage). Leave unchecked for this tab only.
+        </label>
+        <div class="control-actions">
+          <button type="button" id="save-byok">Save and apply to assistant</button>
+          <button type="button" id="clear-byok" class="ghost">Clear saved key</button>
+        </div>
+        <p id="byok-status" class="status" role="status">Demo agent works without a key. Otari preset uses https://api.otari.ai/api/v1 and openai/gpt-oss-120b. Paste an otk_v1_ key; none is stored in this site.</p>
+      </div>
+    </aside>
+  </body>
+</html>
